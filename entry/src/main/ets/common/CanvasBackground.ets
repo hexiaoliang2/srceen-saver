@@ -160,7 +160,7 @@ class ScreenSaverCanvasBackgroundService {
     let file: fileIo.File | undefined = undefined;
     let source: image.ImageSource | undefined = undefined;
     try {
-      file = fileIo.openSync(uri, fileIo.OpenMode.READ_ONLY);
+      file = await fileIo.open(uri, fileIo.OpenMode.READ_ONLY);
       source = image.createImageSource(file.fd);
       const info = await source.getImageInfo();
       const originWidth = info.size.width;
@@ -188,7 +188,7 @@ class ScreenSaverCanvasBackgroundService {
       }
       if (file !== undefined) {
         try {
-          fileIo.closeSync(file);
+          await fileIo.close(file);
         } catch (closeErr) {
           ScreenSaverLogger.warn('canvas background file close failed');
         }

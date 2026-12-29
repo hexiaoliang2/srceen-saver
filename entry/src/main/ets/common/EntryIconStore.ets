@@ -142,11 +142,10 @@ export async function screenSaverImportEntryIcon(contextFilesDir: string,
   let source: image.ImageSource | undefined = undefined;
   let pixelMap: image.PixelMap | undefined = undefined;
   let packer: image.ImagePacker | undefined = undefined;
-  let file: fileIo.File | undefined = undefined;
   let pickedFile: fileIo.File | undefined = undefined;
   try {
-    pickedFile = fileIo.openSync(picked, fileIo.OpenMode.READ_ONLY);
-    const stat = fileIo.statSync(pickedFile.fd);
+    pickedFile = await fileIo.open(picked, fileIo.OpenMode.READ_ONLY);
+    const stat: fileIo.Stat = await fileIo.stat(pickedFile.fd);
     if (stat.size > SCREEN_SAVER_ENTRY_ICON_MAX_BYTES) {
       ScreenSaverLogger.warn(`entry icon too large: ${stat.size} bytes`);
       return screenSaverEntryIconFailure('图片超过 2MB，请换一张');
@@ -185,7 +184,7 @@ export async function screenSaverImportEntryIcon(contextFilesDir: string,
 
     const dir = `${contextFilesDir}/${ENTRY_ICON_DIR_NAME}`;
     try {
-      fileIo.mkdirSync(dir);
+      await fileIo.mkdir(dir);
     } catch (mkdirError) {
       // 目录已存在是常态。
     }
@@ -193,11 +192,13 @@ export async function screenSaverImportEntryIcon(contextFilesDir: string,
     // 文件名带时间戳：同名覆盖会让 Image 组件的解码缓存继续显示旧图。
     // 卡片 id 前缀保证同一张卡的图标可读且便于排查；替换时旧文件会被删除。
     const targetPath = `${dir}/entry_icon_${safeKey}_${Date.now()}.png`;
-    file = fileIo.openSync(targetPath, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE |
+    const file: fileIo.File = await fileIo.open(targetPath, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE |
       fileIo.OpenMode.TRUNC);
-    fileIo.writeSync(file.fd, buffer);
-    fileIo.closeSync(file);
-    file = undefined;
+    try {
+      await fileIo.write(file.fd, buffer);
+    } finally {
+      await fileIo.close(file);
+    }
     ScreenSaverLogger.info(`entry icon imported: ${targetPath}`);
     const ok: ScreenSaverEntryIconImportResult = { ok: true, uri: `file://${targetPath}`, reason: '' };
     return ok;
@@ -227,16 +228,9 @@ export async function screenSaverImportEntryIcon(contextFilesDir: string,
         ScreenSaverLogger.warn('entry icon source release skipped');
       }
     }
-    if (file !== undefined) {
-      try {
-        fileIo.closeSync(file);
-      } catch (closeError) {
-        ScreenSaverLogger.warn('entry icon file close skipped');
-      }
-    }
     if (pickedFile !== undefined) {
       try {
-        fileIo.closeSync(pickedFile);
+        await fileIo.close(pickedFile);
       } catch (closeError) {
         ScreenSaverLogger.warn('entry icon picked file close skipped');
       }
