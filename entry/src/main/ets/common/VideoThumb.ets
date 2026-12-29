@@ -70,7 +70,7 @@ class ScreenSaverVideoThumbService {
     let file: fileIo.File | undefined = undefined;
     let extractor: media.AVMetadataExtractor | undefined = undefined;
     try {
-      file = fileIo.openSync(screenSaverToFilePath(uri), fileIo.OpenMode.READ_ONLY);
+      file = await fileIo.open(screenSaverToFilePath(uri), fileIo.OpenMode.READ_ONLY);
       extractor = await media.createAVMetadataExtractor();
       const fdSrc: media.AVFileDescriptor = { fd: file.fd };
       extractor.fdSrc = fdSrc;
@@ -104,7 +104,7 @@ class ScreenSaverVideoThumbService {
       }
       if (file !== undefined) {
         try {
-          fileIo.closeSync(file);
+          await fileIo.close(file);
         } catch (closeErr) {
           ScreenSaverLogger.warn('video metadata file close failed');
         }

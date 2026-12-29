@@ -60,7 +60,7 @@ class ScreenSaverVideoAudioProbeService {
     let file: fileIo.File | undefined = undefined;
     let extractor: media.AVMetadataExtractor | undefined = undefined;
     try {
-      file = fileIo.openSync(screenSaverAudioFilePath(uri), fileIo.OpenMode.READ_ONLY);
+      file = await fileIo.open(screenSaverAudioFilePath(uri), fileIo.OpenMode.READ_ONLY);
       extractor = await media.createAVMetadataExtractor();
       const fdSrc: media.AVFileDescriptor = { fd: file.fd };
       extractor.fdSrc = fdSrc;
@@ -107,7 +107,7 @@ class ScreenSaverVideoAudioProbeService {
       }
       if (file !== undefined) {
         try {
-          fileIo.closeSync(file);
+          await fileIo.close(file);
         } catch (closeErr) {
           ScreenSaverLogger.warn('video audio file close failed');
         }
